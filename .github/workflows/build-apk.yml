@@ -16,9 +16,13 @@ jobs:
       - name: Build
         run: |
           for i in 1 2 3; do
-            gradle assembleDebug --stacktrace && exit 0
+            gradle assembleDebug > log.txt 2>&1 && exit 0
+            grep -q "429" log.txt || break
             sleep 60
           done
+          grep -E -A4 "^e: |What went wrong" log.txt | head -40
+          grep "^e: " log.txt | head -8 | while read -r l; do echo "::error::$l"; done
+          grep -A6 "What went wrong" log.txt | head -7 | tr '\n' ' ' | sed 's/^/::error::/'
           exit 1
       - uses: actions/upload-artifact@v4
         with:
