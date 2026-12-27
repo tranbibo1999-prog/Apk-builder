@@ -5,13 +5,21 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Unzip source if uploaded as a zip
+      - name: Unzip source
         run: if [ ! -f settings.gradle.kts ]; then unzip -o APKBuilder*.zip; fi
+      - name: Use Maven mirror
+        run: sed -i 's#mavenCentral()#maven("https://maven-central.storage-download.googleapis.com/maven2/"); mavenCentral()#g' settings.gradle.kts
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: '8.7' }
-      - run: gradle assembleDebug --stacktrace
+      - name: Build
+        run: |
+          for i in 1 2 3; do
+            gradle assembleDebug --stacktrace && exit 0
+            sleep 60
+          done
+          exit 1
       - uses: actions/upload-artifact@v4
         with:
           name: APKBuilder-debug
